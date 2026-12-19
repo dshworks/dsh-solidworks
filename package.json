@@ -1,7 +1,7 @@
 {
   "name": "@dshworks/dsh-solidworks",
   "description": "SOLIDWORKS for DeepSeek Harness: dsh models parts, assembles them, checks interference, counts the BOM and makes drawings in a running SOLIDWORKS 2016+, on the same PC or in a Windows VM. Your files read-only by default.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -54,7 +54,7 @@
   ],
   "peerDependencies": {
     "@deepseek-ai/cordis": "^4.0.1",
-    "@deepseek-ai/dsh-mcp-client": "^0.2.0-rc.1",
+    "@deepseek-ai/dsh-mcp-client": "^0.2.0-rc.1 || ^0.3.0-rc.1",
     "@deepseek-ai/schemastery": "^3.18.1"
   },
   "devDependencies": {
@@ -67,6 +67,6 @@
   },
   "engines": {
     "node": ">=22",
-    "dsh": "^0.2.0-rc.1"
+    "dsh": "^0.2.0-rc.1 || ^0.3.0-rc.1"
   }
 }

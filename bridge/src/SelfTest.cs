@@ -52,6 +52,7 @@ static class SelfTest
         Check("scale parse", SheetLayout.ParseScale("1:2") == (1, 2) && SheetLayout.ParseScale("1/2") == null && SheetLayout.ParseScale("0:2") == null, "");
         Check("scale ratio", SheetLayout.Ratio(0.5) == "1:2" && SheetLayout.Ratio(2) == "2:1", SheetLayout.Ratio(0.5));
         Layouts();
+        LocalViewNames();
         Names();
 
         var root = Path.Combine(Path.GetTempPath(), "swbridge-selftest");
@@ -89,6 +90,19 @@ static class SelfTest
         Check("a forced scale that cannot fit says so", !forced.Fits, "");
         var row = SheetLayout.Cells(false, new List<string> { "isometric", "top" });
         Check("without a front view, views go in a row", row["isometric"] == (0, 0) && row["top"] == (1, 0), "");
+    }
+
+    /// A localized install's standard view names, found by orientation: the identity is the
+    /// Front view whatever it is called, and a name another view took is not offered twice.
+    static void LocalViewNames()
+    {
+        var front = new double[] { 1, 0, 0, 0, 1, 0, 0, 0, 1 };
+        var top = new double[] { 1, 0, 0, 0, 0, -1, 0, 1, 0 };
+        var names = new List<(string, double[])> { ("*\u524d\u89c6", front), ("*\u4e0a\u89c6", top), ("*Current", front) };
+        Check("a localized front view is found by its rotation", DrawingTool.LocalNames.Match(front, names, new string[0]) == "*\u524d\u89c6", "");
+        Check("a localized top view is found by its rotation", DrawingTool.LocalNames.Match(top, names, new string[0]) == "*\u4e0a\u89c6", "");
+        Check("a name taken by another view is skipped", DrawingTool.LocalNames.Match(front, names, new[] { "*\u524d\u89c6" }) == "*Current", "");
+        Check("no rotation, no name", DrawingTool.LocalNames.Match(new double[0], names, new string[0]) == null, "");
     }
 
     /// Which open document a name means. The case that went wrong: a part "flange" and its drawing

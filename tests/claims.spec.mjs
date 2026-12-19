@@ -64,7 +64,7 @@ describe('claims', () => {
   })
 
   it('the install gate admits the dsh lines the pages promise', () => {
-    for (const version of ['0.2.0-rc.2', '0.2.1-rc.2']) {
+    for (const version of ['0.2.0-rc.2', '0.2.1-rc.2', '0.3.0-rc.4']) {
       expect(semver.satisfies(version, pkg.engines.dsh, { includePrerelease: true }), version).toBe(true)
       for (const [name, range] of Object.entries(pkg.peerDependencies)) {
         if (name.startsWith('@deepseek-ai/dsh')) expect(semver.satisfies(version, range, { includePrerelease: true }), `${name} ${version}`).toBe(true)
