@@ -24,7 +24,8 @@ static class ViewTool
         public string PngBase64;
     }
 
-    static readonly (string name, int id)[] Views =
+    /// swStandardViews_e ids; DrawingTool uses them to find a localized install's view names.
+    internal static readonly (string name, int id)[] Views =
     {
         ("front", 1), ("back", 2), ("left", 3), ("right", 4), ("top", 5), ("bottom", 6),
         ("isometric", 7), ("trimetric", 8), ("dimetric", 9),

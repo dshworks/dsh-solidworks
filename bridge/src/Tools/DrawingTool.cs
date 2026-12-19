@@ -40,7 +40,7 @@ static class DrawingTool
         b.MarkCreated(drawing);
         try
         {
-            return Lay(b, drawing, template, modelPath, size, views, projection, forced, Json.Bool(a, "dimensions", true));
+            return Lay(b, model, drawing, template, modelPath, size, views, projection, forced, Json.Bool(a, "dimensions", true));
         }
         catch (BridgeException e) when (e.Code != "SW_GONE")
         {
@@ -51,7 +51,7 @@ static class DrawingTool
         }
     }
 
-    static Obj Lay(Bridge b, object drawing, string template, string modelPath, double[] size, List<string> views,
+    static Obj Lay(Bridge b, object model, object drawing, string template, string modelPath, double[] size, List<string> views,
         string projection, (int num, int den)? forced, bool dimensions)
     {
         if (Docs.Type(drawing) != K.DocDrawing) throw new BridgeException("BAD_REQUEST", $"{template} is not a drawing template");
@@ -73,11 +73,21 @@ static class DrawingTool
 
         var made = new List<object>();
         var warnings = new List<string>();
+        LocalNames local = null;
         foreach (var v in views)
         {
             var (x, y) = layout.Centers[v];
             var name = "*" + char.ToUpperInvariant(v[0]) + v.Substring(1);
             var view = Call(drawing, "CreateDrawViewFromModelView3", modelPath, name, x, y, 0.0);
+            if (view == null)
+            {
+                // CreateDrawViewFromModelView3 takes the model view's exact name, and a SOLIDWORKS
+                // in another language names its standard views in that language, so "*Front" may
+                // not exist. Retry with the model's own name for the same standard view.
+                local ??= LocalNames.Read(model);
+                if (local.ByView.TryGetValue(v, out var own) && own != name)
+                    view = Call(drawing, "CreateDrawViewFromModelView3", modelPath, own, x, y, 0.0);
+            }
             if (view == null) { warnings.Add($"SOLIDWORKS did not create the {v} view"); continue; }
             // A new view takes the template's default scale, not the sheet's: follow the sheet.
             Set(view, "UseSheetScale", 1);
@@ -86,7 +96,11 @@ static class DrawingTool
                 .Add("center_mm", new[] { Units.Mm(x), Units.Mm(y) })
                 .Add("scale", SheetLayout.Ratio(Convert.ToDouble(Get(view, "ScaleDecimal")))));
         }
-        if (made.Count == 0) throw new BridgeException("COM_NULL", $"SOLIDWORKS made no views of {modelPath}");
+        if (made.Count == 0)
+        {
+            var offered = local == null || local.Offered.Count == 0 ? "none" : string.Join(", ", local.Offered);
+            throw new BridgeException("COM_NULL", $"SOLIDWORKS made no views of {modelPath}; the model's standard view names: {offered}");
+        }
 
         var dims = 0;
         if (dimensions)
@@ -102,6 +116,61 @@ static class DrawingTool
             .Add("views", made).Add("dimensions_imported", dims).Add("template", template);
         if (warnings.Count > 0) o.Add("warnings", warnings);
         return o.Add("next", "sw_view shows the sheet; sw_export with a .pdf path writes it; sw_save with a .slddrw path keeps it");
+    }
+
+    /// The model's own names for the standard views. A localized SOLIDWORKS gives them names in
+    /// its language, and the names are the only key CreateDrawViewFromModelView3 takes. Each
+    /// `*` name the model lists is matched to a standard view by orientation, which does not
+    /// depend on the language: GetNamedViewRotation of the name against GetStandardViewRotation
+    /// of the swStandardViews_e id, both relative to the Front view.
+    internal sealed class LocalNames
+    {
+        public readonly Dictionary<string, string> ByView = new Dictionary<string, string>();
+        public readonly List<string> Offered = new List<string>();
+
+        public static LocalNames Read(object model)
+        {
+            var found = new LocalNames();
+            var rotations = new List<(string name, double[] rotation)>();
+            try
+            {
+                var ext = Get(model, "Extension");
+                foreach (var n in Strings(Call(model, "GetModelViewNames")))
+                {
+                    if (string.IsNullOrEmpty(n) || n[0] != '*') continue;
+                    found.Offered.Add(n);
+                    try { rotations.Add((n, Doubles(Call(ext, "GetNamedViewRotation", n)))); }
+                    catch (BridgeException e) when (e.Code != "SW_GONE") { /* a view without a rotation matches nothing */ }
+                }
+                foreach (var (view, id) in ViewTool.Views)
+                {
+                    try
+                    {
+                        var match = Match(Doubles(Call(model, "GetStandardViewRotation", id)), rotations, found.ByView.Values);
+                        if (match != null) found.ByView[view] = match;
+                    }
+                    catch (BridgeException e) when (e.Code != "SW_GONE") { /* this view stays unmatched */ }
+                }
+            }
+            catch (BridgeException e) when (e.Code != "SW_GONE") { /* keep what was found; the caller reports the rest */ }
+            return found;
+        }
+
+        /// The first name, in the model's order, whose rotation equals `want` and that no other
+        /// standard view took. Null when none does.
+        public static string Match(double[] want, List<(string name, double[] rotation)> candidates, IEnumerable<string> taken)
+        {
+            if (want.Length != 9) return null;
+            var used = new HashSet<string>(taken);
+            foreach (var (name, rotation) in candidates)
+            {
+                if (rotation.Length != 9 || used.Contains(name)) continue;
+                var same = true;
+                for (var i = 0; i < 9 && same; i++) same = Math.Abs(rotation[i] - want[i]) < 1e-6;
+                if (same) return name;
+            }
+            return null;
+        }
     }
 
     /// The model's extent along X, Y and Z in metres.

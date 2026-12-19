@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.2 - unreleased
+
+- Installs on dsh 0.3. dsh 0.3.0-rc.4 refused 0.2.1 (`engines.dsh` was
+  `^0.2.0-rc.1`, #6). `engines.dsh` and the `@deepseek-ai/dsh-mcp-client`
+  peer are now `^0.2.0-rc.1 || ^0.3.0-rc.1`. Nothing the plugin calls moved
+  between dsh 0.2.2-rc.5 and 0.3.0-rc.4: `createMcpToolDefinition` takes the
+  same options, and `ctx.tools.register`, `systemPrompt.section` and
+  `subprocess.spawn` behave the same for it. Checked on 0.3.0-rc.4 with no
+  SOLIDWORKS: `dsh plugin add` into a fresh profile, then a real headless
+  session in listen mode. `deepseek-flash` called `sw_status` and got the
+  answer of the repo's stand-in bridge through the real link.
+- `sw_drawing` on a SOLIDWORKS in another language (#5). It created each view
+  by name (`*Front`, `*Top`, ...), and `CreateDrawViewFromModelView3` takes
+  only the model view's exact name. A SOLIDWORKS in Chinese, for example,
+  names its standard views in Chinese, so every view came back null and the
+  call failed with `COM_NULL: SOLIDWORKS made no views`. When a view comes
+  back null, the bridge now finds the model's own name for that standard view
+  by its orientation (`GetNamedViewRotation` of each `*` view the model lists,
+  against `GetStandardViewRotation`) and tries again. English installs take
+  the same path as before. If still no view is made, the error lists the
+  standard view names the model offered. **Not verified on SOLIDWORKS**: the
+  cause is inferred from the API documentation and the report, and no
+  localized install was available.
+- Reproducible bridge build: `swbridge.exe` SHA-256
+  `cc917d0b1bed0272d37126e6eac0bfe4a93ee818e6391e1efc4dbccf2f439cd6` (SDK 8.0.426).
+
 ## 0.2.1 - 2026-10-18
 
 Fixes found by recording the README's clips: real sessions, watched.

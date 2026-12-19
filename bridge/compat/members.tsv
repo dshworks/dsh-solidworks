@@ -201,3 +201,6 @@ IView	ScaleDecimal
 IModelView	DisplayMode
 IModelView	GetViewHWnd
 IFeature	IsRolledBack
+IModelDoc2	GetModelViewNames
+IModelDoc2	GetStandardViewRotation
+IModelDocExtension	GetNamedViewRotation
