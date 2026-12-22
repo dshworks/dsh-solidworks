@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.2 - unreleased
+## 0.2.2 - 2026-12-22
 
 - Installs on dsh 0.3. dsh 0.3.0-rc.4 refused 0.2.1 (`engines.dsh` was
   `^0.2.0-rc.1`, #6). `engines.dsh` and the `@deepseek-ai/dsh-mcp-client`
