@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Installs on dsh 0.4. dsh 0.4.0-rc.1 (npm `latest` since 2026-12-27) refused
+  0.2.2. `engines.dsh` and the `@deepseek-ai/dsh-mcp-client` peer add
+  `^0.4.0-rc.1`. No code change: `createMcpToolDefinition` takes the same
+  options. Checked on 0.4.0-rc.1 with no SOLIDWORKS: `dsh plugin add` into a
+  fresh profile, then a real headless session in listen mode, where
+  `deepseek-flash` called `sw_status` and got the answer of the repo's stand-in
+  bridge through the real link.
+
 ## 0.2.2 - 2026-12-22
 
 - Installs on dsh 0.3. dsh 0.3.0-rc.4 refused 0.2.1 (`engines.dsh` was
