@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.3 - 2026-12-28
 
 - Installs on dsh 0.4. dsh 0.4.0-rc.1 (npm `latest` since 2026-12-27) refused
   0.2.2. `engines.dsh` and the `@deepseek-ai/dsh-mcp-client` peer add
@@ -9,6 +9,7 @@
   fresh profile, then a real headless session in listen mode, where
   `deepseek-flash` called `sw_status` and got the answer of the repo's stand-in
   bridge through the real link.
+- `swbridge.exe` SHA-256: `fe897f06f346ff33ca51246974f54c8ee5f1c299ddcd1422f9c37f7cab4a02a2`. Only its version number changed.
 
 ## 0.2.2 - 2026-12-22
 
